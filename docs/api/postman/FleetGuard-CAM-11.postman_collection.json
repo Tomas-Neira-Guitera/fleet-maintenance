@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "FleetGuard — CAM-11 DVIR API",
-    "description": "Colección para probar el contrato de inspecciones (CAM-11): GET /api/vehicles, POST /api/photos, POST /api/inspections/{vehicleId}; más gastos (CAM-52), usuarios (CAM-23, CAM-91) y notificaciones (CAM-96, CAM-117, CAM-118). Corresponde a docs/api/openapi.yaml del repo fleet-maintenance.\n\n## Antes de arrancar\n1. Levantá el backend: `./gradlew bootRun` (o `./gradlew run` según quede el script) — por defecto en `http://localhost:8080`.\n2. Todavía no hay endpoint para crear vehículos (fuera de alcance de CAM-11), así que necesitás al menos una fila en la tabla `vehicle` para poder probar. Ejemplo de insert directo en Postgres (ajustá según tus nombres de columna reales):\n   ```sql\n   insert into vehicle (id, plate, brand, model)\n   values (gen_random_uuid(), 'AB123CD', 'Mercedes-Benz', 'Sprinter');\n   ```\n3. Importá también el archivo de entorno `FleetGuard-Local.postman_environment.json` y seleccionalo arriba a la derecha en Postman.\n\n## Orden recomendado (carpeta \"Flujo feliz\")\n1. **Auth → Login — chofer** y **Login — admin** — guardan `choferToken` y `adminToken`. Las inspecciones exigen el token de un chofer (CAM-85); gastos y usuarios, el de un admin.\n2. **Vehicles → Listar vehículos** — guarda en `vehicleId`/`vehiclePlate` el primer vehículo disponible y sin bloqueo.\n3. **Photos → Subir foto de defecto** — adjuntá cualquier imagen; guarda `photoUrl`/`photoId`.\n4. **Inspections → Pre-trip — sin defectos** — abre un viaje para `vehicleId`, a nombre del chofer del token.\n5. **Inspections → Post-trip — cierra el viaje** — cierra ese viaje.\n\n**Pre-trip — con defecto bloqueante** no abre un viaje (CAM-86): guarda la inspección y deja el vehículo bloqueado, así que después hay que volver a correr **Listar vehículos** para tomar otro.\n\nLas carpetas \"Casos de error\" tienen ejemplos de 401, 409 y 422 para verificar las reglas del contrato.\n\n## Auth (CAM-43)\nCorré antes `docs/db/seed-users.sql` contra tu Postgres local (crea `admin`/`admin123` y `chofer`/`chofer123`), o los datos demo de `docs/db/seed-demo.sql`. El token dura 12 horas. Hoy lo validan las inspecciones (rol CHOFER), `/api/expenses` y `/api/users` (rol ADMIN); el resto de los endpoints todavía no (CAM-73).",
+    "name": "Fleet Maintenance — CAM-11 DVIR API",
+    "description": "Colección para probar el contrato de inspecciones (CAM-11): GET /api/vehicles, POST /api/photos, POST /api/inspections/{vehicleId}; más gastos (CAM-52), usuarios (CAM-23, CAM-91) y notificaciones (CAM-96, CAM-117, CAM-118). Corresponde a docs/api/openapi.yaml del repo fleet-maintenance.\n\n## Antes de arrancar\n1. Levantá el backend: `./gradlew bootRun` (o `./gradlew run` según quede el script) — por defecto en `http://localhost:8080`.\n2. Todavía no hay endpoint para crear vehículos (fuera de alcance de CAM-11), así que necesitás al menos una fila en la tabla `vehicle` para poder probar. Ejemplo de insert directo en Postgres (ajustá según tus nombres de columna reales):\n   ```sql\n   insert into vehicle (id, plate, brand, model)\n   values (gen_random_uuid(), 'AB123CD', 'Mercedes-Benz', 'Sprinter');\n   ```\n3. Importá también el archivo de entorno `Fleet Maintenance-Local.postman_environment.json` y seleccionalo arriba a la derecha en Postman.\n\n## Orden recomendado (carpeta \"Flujo feliz\")\n1. **Auth → Login — chofer** y **Login — admin** — guardan `choferToken` y `adminToken`. Las inspecciones exigen el token de un chofer (CAM-85); gastos y usuarios, el de un admin.\n2. **Vehicles → Listar vehículos** — guarda en `vehicleId`/`vehiclePlate` el primer vehículo disponible y sin bloqueo.\n3. **Photos → Subir foto de defecto** — adjuntá cualquier imagen; guarda `photoUrl`/`photoId`.\n4. **Inspections → Pre-trip — sin defectos** — abre un viaje para `vehicleId`, a nombre del chofer del token.\n5. **Inspections → Post-trip — cierra el viaje** — cierra ese viaje.\n\n**Pre-trip — con defecto bloqueante** no abre un viaje (CAM-86): guarda la inspección y deja el vehículo bloqueado, así que después hay que volver a correr **Listar vehículos** para tomar otro.\n\nLas carpetas \"Casos de error\" tienen ejemplos de 401, 409 y 422 para verificar las reglas del contrato.\n\n## Auth (CAM-43)\nCorré antes `docs/db/seed-users.sql` contra tu Postgres local (crea `admin`/`admin123` y `chofer`/`chofer123`), o los datos demo de `docs/db/seed-demo.sql`. El token dura 12 horas. Hoy lo validan las inspecciones (rol CHOFER), `/api/expenses` y `/api/users` (rol ADMIN); el resto de los endpoints todavía no (CAM-73).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -2242,6 +2242,51 @@
           ]
         },
         {
+          "name": "Quitar plantilla de un vehículo (CAM-159)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/checklist-templates/{{templateId}}/unapply",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "checklist-templates",
+                "{{templateId}}",
+                "unapply"
+              ]
+            },
+            "description": "Después de aplicarla: borra los controles copiados. Lo que el vehículo ya tenía se queda.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleIds\": [\n    \"{{vehicleId}}\"\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('dice lo borrado por vehículo', () => pm.expect(pm.response.json().vehicles[0].removedLabels).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Editar plantilla",
           "request": {
             "method": "PUT",
@@ -2721,6 +2766,138 @@
           }
         },
         {
+          "name": "Checklist del remolque (CAM-159)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{choferToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicles/{{trailerId}}/checklist?type=pre-trip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicles",
+                "{{trailerId}}",
+                "checklist"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "pre-trip"
+                }
+              ]
+            },
+            "description": "CAM-159: el catálogo base de un remolque (ids rem-*), sin km. El acoplado no tiene patas de apoyo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('ids del remolque', () => pm.expect(pm.response.json().items.every(i => i.id.startsWith('rem-') || i.id.startsWith('extra-'))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pre-trip con remolque y sin su checklist (422, CAM-159)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{choferToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"pre-trip\",\n  \"answers\": [\n    {\n      \"itemId\": \"ext-luces\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-neumaticos\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-carroceria\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-fugas\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"int-km\",\n      \"numberValue\": 82500\n    },\n    {\n      \"itemId\": \"int-documentacion\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"int-testigos\",\n      \"outcome\": \"ok\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/inspections/{{vehicleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "inspections",
+                "{{vehicleId}}"
+              ]
+            },
+            "description": "CAM-159: con un remolque enganchado, trailerAnswers es obligatorio. Correrlo antes del anterior (con el vehículo sin viaje abierto)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422', () => pm.response.to.have.status(422));",
+                  "pm.test('señala trailerAnswers', () => pm.expect(pm.response.json().details[0].itemId).to.eql('trailerAnswers'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pre-trip del tractor con su remolque (CAM-159)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{choferToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"pre-trip\",\n  \"answers\": [\n    {\n      \"itemId\": \"ext-luces\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-neumaticos\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-carroceria\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-fugas\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"int-km\",\n      \"numberValue\": 82500\n    },\n    {\n      \"itemId\": \"int-documentacion\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"int-testigos\",\n      \"outcome\": \"ok\"\n    }\n  ],\n  \"trailerAnswers\": [\n    {\n      \"itemId\": \"rem-enganche\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"rem-aire\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"rem-luces\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"rem-neumaticos\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"rem-patas\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"rem-carga\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"rem-paragolpes\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"rem-frenos\",\n      \"outcome\": \"defect\",\n      \"defect\": {\n        \"severity\": \"non-blocking\",\n        \"description\": \"Frena despareja\"\n      }\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/inspections/{{vehicleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "inspections",
+                "{{vehicleId}}"
+              ]
+            },
+            "description": "CAM-159: después de enganchar. El remolque se revisa en el mismo envío: queda su inspección (trailerInspection), a su nombre y en el mismo viaje. Un bloqueante en el remolque cierra el viaje al abrirlo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('trae la inspección del remolque', () => pm.expect(pm.response.json().trailerInspection.vehicleId).to.eql(pm.environment.get('trailerId')));",
+                  "if (pm.response.json().trip) pm.environment.set('tripId', pm.response.json().trip.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Enganche: desenganchar",
           "request": {
             "method": "DELETE",
@@ -2746,7 +2923,7 @@
           }
         },
         {
-          "name": "Cargar cubierta",
+          "name": "Cargar neumático",
           "request": {
             "method": "POST",
             "header": [
@@ -2900,7 +3077,7 @@
                 "tire-positions"
               ]
             },
-            "description": "CAM-157: todas las posiciones del tipo, con mounted en las que tienen cubierta. Para marcar cubiertas con problemas en el pre-viaje."
+            "description": "CAM-157: todas las posiciones del tipo, con mounted en las que tienen neumático. Para marcar neumáticos con problemas en el pre-viaje."
           },
           "event": [
             {
@@ -2915,7 +3092,7 @@
           ]
         },
         {
-          "name": "Pre-trip con una cubierta con problemas (avisa)",
+          "name": "Pre-trip con un neumático con problemas (avisa)",
           "request": {
             "method": "POST",
             "header": [
@@ -2930,7 +3107,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"pre-trip\",\n  \"answers\": [\n    {\n      \"itemId\": \"ext-luces\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-neumaticos\",\n      \"outcome\": \"defect\",\n      \"defect\": {\n        \"severity\": \"non-blocking\",\n        \"description\": \"Cubierta trasera gastada\",\n        \"details\": \"Se ve gastada del lado de afuera\"\n      }\n    },\n    {\n      \"itemId\": \"ext-carroceria\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-fugas\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"int-km\",\n      \"numberValue\": 82430\n    },\n    {\n      \"itemId\": \"int-documentacion\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"int-testigos\",\n      \"outcome\": \"ok\"\n    }\n  ],\n  \"tireConditions\": [\n    {\n      \"position\": \"e2-der-ext\",\n      \"conditions\": [\n        \"poco-dibujo\",\n        \"desgaste-irregular\"\n      ]\n    }\n  ]\n}"
+              "raw": "{\n  \"type\": \"pre-trip\",\n  \"answers\": [\n    {\n      \"itemId\": \"ext-luces\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-neumaticos\",\n      \"outcome\": \"defect\",\n      \"defect\": {\n        \"severity\": \"non-blocking\",\n        \"description\": \"Neumático trasera gastada\",\n        \"details\": \"Se ve gastada del lado de afuera\"\n      }\n    },\n    {\n      \"itemId\": \"ext-carroceria\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"ext-fugas\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"int-km\",\n      \"numberValue\": 82430\n    },\n    {\n      \"itemId\": \"int-documentacion\",\n      \"outcome\": \"ok\"\n    },\n    {\n      \"itemId\": \"int-testigos\",\n      \"outcome\": \"ok\"\n    }\n  ],\n  \"tireConditions\": [\n    {\n      \"position\": \"e2-der-ext\",\n      \"conditions\": [\n        \"poco-dibujo\",\n        \"desgaste-irregular\"\n      ]\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/inspections/{{vehicleId}}",
@@ -2943,7 +3120,7 @@
                 "{{vehicleId}}"
               ]
             },
-            "description": "CAM-157: con Neumáticos en defecto, qué cubiertas tienen problemas. El resumen se suma al detalle del defecto, la cubierta queda 'a revisar' y avisa (tire_problem_reported). Requiere una cubierta montada en e2-der-ext y el vehículo sin viaje abierto."
+            "description": "CAM-157: con Neumáticos en defecto, qué neumáticos tienen problemas. El resumen se suma al detalle del defecto, el neumático queda 'a revisar' y avisa (tire_problem_reported). Requiere un neumático montado en e2-der-ext y el vehículo sin viaje abierto."
           },
           "event": [
             {
@@ -2959,7 +3136,7 @@
           ]
         },
         {
-          "name": "Cubiertas del vehículo",
+          "name": "Neumáticos del vehículo",
           "request": {
             "method": "GET",
             "header": [

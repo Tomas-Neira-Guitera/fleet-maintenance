@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "FleetGuard API — CAM-40 (Mantenimiento preventivo)",
+    "name": "Fleet Maintenance API — CAM-40 (Mantenimiento preventivo)",
     "description": "Colección para probar los endpoints de CAM-40: catálogo de planes de mantenimiento, asignación de planes a vehículos, registro de completions, estado de flota y carga de kilometraje. Ver docs/api/CAM-40-fleet-status-contract.md y docs/api/openapi.yaml en el repo fleet-maintenance.\n\nFlujo sugerido: correr en orden dentro de cada carpeta. Las requests de creación (POST) guardan automáticamente el id devuelto en variables de colección ({{planId}}, {{assignmentId}}) para encadenar el resto de las requests sin copiar/pegar nada a mano.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },

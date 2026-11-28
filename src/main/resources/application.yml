@@ -79,11 +79,11 @@ fleetguard:
     public-key: BKxlwImnwTE3lIxq80BPqCK_OXHCr99VaymbSmhSWg_oiAdaZpNE9xDxYWnAILceWOQV8P3gd1ZyGdFq5wjZYfk
     private-key: 9M6iS3GP2Kf691Lx1pzJLaoslLYgCAETR2hq9dnzQ8g
     # Contacto que el servicio de push del navegador puede usar si hay un problema con los envíos.
-    subject: "mailto:fleetguard@example.com"
+    subject: "mailto:fleetmaintenance@example.com"
   mail:
     # CAM-117: false apaga el envío de emails (quedan en el log); el resto de los avisos sigue igual.
     enabled: true
-    from: "FleetMaintenance <avisos@fleetguard.local>"
+    from: "Fleet Maintenance <avisos@fleetmaintenance.local>"
   # Base de los links de los emails (el link de un aviso es una ruta del front).
   frontend-url: http://localhost:5173
   recurring-defects:
