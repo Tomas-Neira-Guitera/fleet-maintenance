@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Tomas-Neira-Guitera/fleet-maintenance/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Tomas-Neira-Guitera/fleet-maintenance/actions/workflows/ci.yml)
 
-Backend del proyecto **FleetGuard** — mantenimiento preventivo e inspecciones de flota.
+Backend del proyecto **Fleet Maintenance** — mantenimiento preventivo e inspecciones de flota.
 
 ## Stack
 

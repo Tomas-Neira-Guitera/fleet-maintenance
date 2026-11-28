@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: FleetGuard API — Inspecciones DVIR (CAM-11), login (CAM-43), mantenimiento preventivo (CAM-40) programación (CAM-42) y órdenes de trabajo (CAM-14, CAM-60)
+  title: Fleet Maintenance API — Inspecciones DVIR (CAM-11), login (CAM-43), mantenimiento preventivo (CAM-40) programación (CAM-42) y órdenes de trabajo (CAM-14, CAM-60)
   description: >
     Contrato para la carga de inspecciones pre-trip / post-trip del chofer y
     para la consulta de los defectos que generan (CAM-13). Cubre el listado

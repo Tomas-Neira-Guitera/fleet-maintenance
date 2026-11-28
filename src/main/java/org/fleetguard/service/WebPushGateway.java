@@ -36,7 +36,7 @@ public class WebPushGateway implements PushGateway {
 
     public WebPushGateway(@Value("${fleetguard.push.public-key:}") String publicKey,
                           @Value("${fleetguard.push.private-key:}") String privateKey,
-                          @Value("${fleetguard.push.subject:mailto:fleetguard@example.com}") String subject) {
+                          @Value("${fleetguard.push.subject:mailto:fleetmaintenance@example.com}") String subject) {
         PushService service = null;
         if (!publicKey.isBlank() && !privateKey.isBlank()) {
             // La librería arma las claves con el proveedor de Bouncy Castle, que hay que registrar una vez.
